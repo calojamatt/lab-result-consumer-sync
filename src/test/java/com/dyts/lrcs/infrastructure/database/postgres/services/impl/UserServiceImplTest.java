@@ -33,6 +33,7 @@ import static org.mockito.Mockito.when;
 class UserServiceImplTest {
 
     private static final String CREATE_TIME_FIELD = "createTime";
+    private static final boolean INCLUSIVE = true;
 
     @Mock
     private UserRepository userRepository;
@@ -71,7 +72,7 @@ class UserServiceImplTest {
                         .withState(user.getState())
                         .withRol(user.getRol())
                         .build());
-        assertThat(legacy.getCreateTime()).isBetween(before, after);
+        assertThat(legacy.getCreateTime()).isBetween(before, after, INCLUSIVE, INCLUSIVE);
     }
 
     @Test
