@@ -12,24 +12,32 @@ package com.dyts.lrcs.infrastructure.events.consumer.amazonsqs;
 
 import com.amazonaws.auth.AWSStaticCredentialsProvider;
 import com.amazonaws.auth.BasicAWSCredentials;
-import com.amazonaws.regions.Regions;
+import com.amazonaws.client.builder.AwsClientBuilder;
 import com.amazonaws.services.sqs.AmazonSQSAsync;
 import com.amazonaws.services.sqs.AmazonSQSAsyncClientBuilder;
+import com.amazonaws.services.sqs.buffered.AmazonSQSBufferedAsyncClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.aws.messaging.core.QueueMessagingTemplate;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
 
 /**
- * Enable the Amazon SQS client to read messages
+ * Amazon SQS client used by the {@code @SqsListener} container and the {@link QueueMessagingTemplate}.
+ * <p>
+ * Defining the client here replaces the one Spring Cloud AWS would create, so the endpoint can be overridden
+ * (for example, to LocalStack in integration tests) through {@code cloud.aws.sqs.endpoint}. When that property
+ * is blank, the client connects to AWS in the configured region.
  *
  * @author <a href:"carlos.maturana@dytssol.com">Carlos Maturana</a>
- * @version 1.0.0
+ * @version 1.1.0
  * @created 5/05/22 20
  * @since 1.0.0
  */
 @Configuration
 public class SqsConfiguration {
+
+    static final String SQS_CLIENT_BEAN_NAME = "amazonSQS";
 
     @Value("${cloud.aws.region.static}")
     private String region;
@@ -40,20 +48,32 @@ public class SqsConfiguration {
     @Value("${cloud.aws.credentials.secret-key}")
     private String secretKey;
 
-    @Bean
-    public QueueMessagingTemplate queueMessagingTemplate() {
+    @Value("${cloud.aws.sqs.endpoint:}")
+    private String endpoint;
 
-        return new QueueMessagingTemplate(amazonSQSAsync());
+    /**
+     * Named {@value #SQS_CLIENT_BEAN_NAME}: Spring Cloud AWS only skips creating its own client when a bean
+     * with that name exists.
+     */
+    @Bean(name = SQS_CLIENT_BEAN_NAME, destroyMethod = "shutdown")
+    public AmazonSQSAsync amazonSQS() {
+
+        final AmazonSQSAsyncClientBuilder builder = AmazonSQSAsyncClientBuilder.standard()
+                .withCredentials(new AWSStaticCredentialsProvider(new BasicAWSCredentials(accessKey, secretKey)));
+
+        if (StringUtils.hasText(endpoint)) {
+            builder.withEndpointConfiguration(new AwsClientBuilder.EndpointConfiguration(endpoint, region));
+        } else {
+            builder.withRegion(region);
+        }
+
+        // same buffered client Spring Cloud AWS creates by default
+        return new AmazonSQSBufferedAsyncClient(builder.build());
     }
 
-    private AmazonSQSAsync amazonSQSAsync() {
+    @Bean
+    public QueueMessagingTemplate queueMessagingTemplate(AmazonSQSAsync amazonSQSAsync) {
 
-        final BasicAWSCredentials basicAWSCredentials = new BasicAWSCredentials(accessKey, secretKey);
-
-        final AmazonSQSAsyncClientBuilder amazonSQSAsyncClientBuilder = AmazonSQSAsyncClientBuilder.standard();
-        amazonSQSAsyncClientBuilder.withRegion(Regions.US_EAST_1);
-        amazonSQSAsyncClientBuilder.withCredentials(new AWSStaticCredentialsProvider(basicAWSCredentials));
-
-        return  amazonSQSAsyncClientBuilder.build();
+        return new QueueMessagingTemplate(amazonSQSAsync);
     }
 }
