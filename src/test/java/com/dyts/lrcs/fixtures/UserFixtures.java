@@ -2,6 +2,7 @@ package com.dyts.lrcs.fixtures;
 
 import com.dyts.lrcs.dtos.UserSynchronizationDto;
 import com.dyts.lrcs.infrastructure.database.postgres.entity.Users;
+import com.dyts.lrcs.infrastructure.database.postgres.entity.UsersSynchronization;
 
 /**
  * Shared test data for the user synchronization flow.
@@ -25,6 +26,9 @@ public final class UserFixtures {
 
     /** Password already stored on a {@link Users} entity (its content doesn't matter). */
     public static final String STORED_PASSWORD_HASH = "stored-password-hash";
+
+    /** DynamoDB partition key of the user built by {@link #dynamoUser()}: document type followed by DNI. */
+    public static final String PARTITION_KEY = DOCUMENT_TYPE + DNI;
 
     private static final String ENCODED_PREFIX = "encoded-";
 
@@ -76,5 +80,41 @@ public final class UserFixtures {
                         + "\"email\":\"%s\",\"source\":\"%s\"}",
                 dto.getDni(), dto.getDniType(), dto.getFirstName(), dto.getLastName(),
                 dto.getEmail(), dto.getSource());
+    }
+
+    /** Postgres {@code user_synchronization} row before the service sets its state. */
+    public static UsersSynchronization synchronization() {
+        return synchronization(DNI);
+    }
+
+    public static UsersSynchronization synchronization(String dni) {
+        return UsersSynchronization.builder()
+                .withDni(dni)
+                .withDocumentType(DOCUMENT_TYPE)
+                .withFirstName(FIRST_NAME)
+                .withLastName(LAST_NAME)
+                .withEmail(EMAIL)
+                .build();
+    }
+
+    /** DynamoDB item as the converter builds it: the partition key is still unset. */
+    public static com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization dynamoUser() {
+        return dynamoUser(DNI, DOCUMENT_TYPE);
+    }
+
+    public static com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization dynamoUser(
+            String dni, String documentType) {
+        return com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization.builder()
+                .withUsername(dni)
+                .withPassword(STORED_PASSWORD_HASH)
+                .withDni(dni)
+                .withDocumentType(documentType)
+                .withFirstName(FIRST_NAME)
+                .withLastName(LAST_NAME)
+                .withEmail(EMAIL)
+                .withState(ACTIVE_STATE)
+                .withRol(USER_ROLE)
+                .withSource(SOURCE)
+                .build();
     }
 }
