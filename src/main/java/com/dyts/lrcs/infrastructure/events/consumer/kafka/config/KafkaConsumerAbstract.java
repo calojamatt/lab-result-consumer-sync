@@ -23,7 +23,10 @@ import java.util.Set;
  * @version 1.0.1
  * @created 16/08/21 3:04 p. m.
  * @since 1.0.0
+ * @deprecated The Kafka consumer path is switched off; users are synchronized through Amazon SQS.
+ * Scheduled for removal in a future release (issue #11).
  */
+@Deprecated(since = "1.1.0", forRemoval = true)
 public abstract class KafkaConsumerAbstract<T> implements KafkaConsumer<T> {
 
     /**
