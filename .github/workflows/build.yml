@@ -85,6 +85,9 @@ jobs:
           file: target/site/cobertura/Cobertura.xml
           language: Java
           label: code-coverage/jacoco
+          # GitHub's coverage API needs Code Quality, which personal repositories can't enable
+          # (the upload returns 404). The 85% JaCoCo check above is what enforces coverage.
+          fail-on-error: false
 
       - name: Coverage summary
         if: always() && hashFiles('target/site/jacoco/jacoco.csv') != ''
