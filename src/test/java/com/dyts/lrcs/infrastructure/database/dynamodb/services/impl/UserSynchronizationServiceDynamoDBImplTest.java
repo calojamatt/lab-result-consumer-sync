@@ -1,6 +1,6 @@
 package com.dyts.lrcs.infrastructure.database.dynamodb.services.impl;
 
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import com.dyts.lrcs.infrastructure.database.dynamodb.repository.UsersSynchronizationRepositoryDynamoDB;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,7 +29,7 @@ class UserSynchronizationServiceDynamoDBImplTest {
 
     @Test
     void saveReturnsTheSavedItem() {
-        UsersSynchronization user = dynamoUser();
+        UsersSynchronizationItem user = dynamoUser();
         when(repository.save(user)).thenReturn(user);
 
         assertThat(service.save(user)).isSameAs(user);
@@ -37,7 +37,7 @@ class UserSynchronizationServiceDynamoDBImplTest {
 
     @Test
     void saveAllReturnsTheSavedItemsAsList() {
-        List<UsersSynchronization> users = Arrays.asList(dynamoUser(DNI, DOCUMENT_TYPE), dynamoUser(OTHER_DNI, DOCUMENT_TYPE));
+        List<UsersSynchronizationItem> users = Arrays.asList(dynamoUser(DNI, DOCUMENT_TYPE), dynamoUser(OTHER_DNI, DOCUMENT_TYPE));
         when(repository.saveAll(users)).thenReturn(users);
 
         assertThat(service.saveAll(users)).isSameAs(users);
@@ -45,7 +45,7 @@ class UserSynchronizationServiceDynamoDBImplTest {
 
     @Test
     void findByUserDniDelegatesToRepository() {
-        UsersSynchronization user = dynamoUser();
+        UsersSynchronizationItem user = dynamoUser();
         when(repository.findUserByDni(DNI)).thenReturn(user);
 
         assertThat(service.findByUserDni(DNI)).isSameAs(user);

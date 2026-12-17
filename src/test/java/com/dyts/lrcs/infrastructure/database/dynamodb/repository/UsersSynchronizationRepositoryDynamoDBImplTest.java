@@ -1,7 +1,7 @@
 package com.dyts.lrcs.infrastructure.database.dynamodb.repository;
 
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBMapper;
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -36,9 +36,9 @@ class UsersSynchronizationRepositoryDynamoDBImplTest {
 
     @Test
     void saveSetsThePartitionKeyAndStoresTheItem() {
-        UsersSynchronization user = dynamoUser();
+        UsersSynchronizationItem user = dynamoUser();
 
-        UsersSynchronization result = repository.save(user);
+        UsersSynchronizationItem result = repository.save(user);
 
         assertThat(result).isSameAs(user);
         assertThat(result.getUser()).isEqualTo(PARTITION_KEY);
@@ -47,11 +47,11 @@ class UsersSynchronizationRepositoryDynamoDBImplTest {
 
     @Test
     void saveAllStoresEachItem() {
-        UsersSynchronization first = dynamoUser(DNI, DOCUMENT_TYPE);
-        UsersSynchronization second = dynamoUser(OTHER_DNI, DOCUMENT_TYPE);
-        List<UsersSynchronization> users = Arrays.asList(first, second);
+        UsersSynchronizationItem first = dynamoUser(DNI, DOCUMENT_TYPE);
+        UsersSynchronizationItem second = dynamoUser(OTHER_DNI, DOCUMENT_TYPE);
+        List<UsersSynchronizationItem> users = Arrays.asList(first, second);
 
-        Iterable<UsersSynchronization> result = repository.saveAll(users);
+        Iterable<UsersSynchronizationItem> result = repository.saveAll(users);
 
         assertThat(result).isSameAs(users);
         verify(dynamoDBMapper).save(first);
@@ -61,7 +61,7 @@ class UsersSynchronizationRepositoryDynamoDBImplTest {
     @Test
     void saveWithoutDocumentTypeThrowsBeforeStoring() {
         // documents bug #13
-        UsersSynchronization user = dynamoUser(DNI, NO_DOCUMENT_TYPE);
+        UsersSynchronizationItem user = dynamoUser(DNI, NO_DOCUMENT_TYPE);
 
         assertThatThrownBy(() -> repository.save(user)).isInstanceOf(NullPointerException.class);
         verifyNoInteractions(dynamoDBMapper);
@@ -70,8 +70,8 @@ class UsersSynchronizationRepositoryDynamoDBImplTest {
     @Test
     void findUserByDniLoadsByTheDniAsPartitionKey() {
         // documents bug #12: items are stored under documentType + dni, so this lookup misses them
-        UsersSynchronization user = dynamoUser();
-        when(dynamoDBMapper.load(UsersSynchronization.class, DNI)).thenReturn(user);
+        UsersSynchronizationItem user = dynamoUser();
+        when(dynamoDBMapper.load(UsersSynchronizationItem.class, DNI)).thenReturn(user);
 
         assertThat(repository.findUserByDni(DNI)).isSameAs(user);
     }
@@ -79,7 +79,7 @@ class UsersSynchronizationRepositoryDynamoDBImplTest {
     @Test
     void unimplementedMethodsReturnEmptyResultsWithoutTouchingDynamoDb() {
         // documents bug #14
-        UsersSynchronization user = dynamoUser();
+        UsersSynchronizationItem user = dynamoUser();
         List<String> ids = Collections.singletonList(DNI);
 
         assertThat(repository.findById(DNI)).isEmpty();

@@ -31,7 +31,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @DynamoDBTable(tableName = "labresult-users")
-public class UsersSynchronization {
+public class UsersSynchronizationItem {
 
     /** the partition key on dynamodb */
     @DynamoDBHashKey

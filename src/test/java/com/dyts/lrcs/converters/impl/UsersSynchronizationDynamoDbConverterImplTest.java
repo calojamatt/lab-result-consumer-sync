@@ -1,6 +1,6 @@
 package com.dyts.lrcs.converters.impl;
 
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,13 +33,13 @@ class UsersSynchronizationDynamoDbConverterImplTest {
 
     @Test
     void convertMapsFieldsAndAppliesDefaults() {
-        UsersSynchronization result = converter.convert(users());
+        UsersSynchronizationItem result = converter.convert(users());
 
         // the partition key (user) is only set by the repository on save
         assertThat(result)
                 .usingRecursiveComparison()
                 .ignoringFields(PASSWORD_FIELD)
-                .isEqualTo(UsersSynchronization.builder()
+                .isEqualTo(UsersSynchronizationItem.builder()
                         .withUsername(DNI)
                         .withDni(DNI)
                         .withDocumentType(DOCUMENT_TYPE)
@@ -63,11 +63,11 @@ class UsersSynchronizationDynamoDbConverterImplTest {
 
     @Test
     void convertListKeepsOrder() {
-        List<UsersSynchronization> result =
+        List<UsersSynchronizationItem> result =
                 converter.convert(Arrays.asList(users(DNI, FIRST_NAME), users(OTHER_DNI, OTHER_FIRST_NAME)));
 
         assertThat(result)
-                .extracting(UsersSynchronization::getDni, UsersSynchronization::getFirstName)
+                .extracting(UsersSynchronizationItem::getDni, UsersSynchronizationItem::getFirstName)
                 .containsExactly(tuple(DNI, FIRST_NAME), tuple(OTHER_DNI, OTHER_FIRST_NAME));
     }
 }

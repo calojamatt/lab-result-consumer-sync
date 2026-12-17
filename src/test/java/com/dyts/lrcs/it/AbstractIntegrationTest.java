@@ -10,7 +10,7 @@ import com.amazonaws.services.dynamodbv2.model.BillingMode;
 import com.amazonaws.services.dynamodbv2.model.CreateTableRequest;
 import com.amazonaws.services.sqs.AmazonSQS;
 import com.amazonaws.services.sqs.AmazonSQSClientBuilder;
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -100,7 +100,7 @@ public abstract class AbstractIntegrationTest {
     private static void createUsersTable() {
         // table name and key schema come from the @DynamoDBTable model, so they can't drift
         CreateTableRequest request = new DynamoDBMapper(dynamoDbClient())
-                .generateCreateTableRequest(UsersSynchronization.class)
+                .generateCreateTableRequest(UsersSynchronizationItem.class)
                 .withBillingMode(BillingMode.PAY_PER_REQUEST);
         dynamoDbClient().createTable(request);
     }

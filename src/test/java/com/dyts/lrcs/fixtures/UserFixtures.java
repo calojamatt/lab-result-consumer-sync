@@ -1,6 +1,7 @@
 package com.dyts.lrcs.fixtures;
 
 import com.dyts.lrcs.dtos.UserSynchronizationDto;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import com.dyts.lrcs.infrastructure.database.postgres.entity.Users;
 import com.dyts.lrcs.infrastructure.database.postgres.entity.UsersSynchronization;
 
@@ -98,13 +99,13 @@ public final class UserFixtures {
     }
 
     /** DynamoDB item as the converter builds it: the partition key is still unset. */
-    public static com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization dynamoUser() {
+    public static UsersSynchronizationItem dynamoUser() {
         return dynamoUser(DNI, DOCUMENT_TYPE);
     }
 
-    public static com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization dynamoUser(
+    public static UsersSynchronizationItem dynamoUser(
             String dni, String documentType) {
-        return com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization.builder()
+        return UsersSynchronizationItem.builder()
                 .withUsername(dni)
                 .withPassword(STORED_PASSWORD_HASH)
                 .withDni(dni)

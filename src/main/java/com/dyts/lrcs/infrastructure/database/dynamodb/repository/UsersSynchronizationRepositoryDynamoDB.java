@@ -10,7 +10,7 @@
  */
 package com.dyts.lrcs.infrastructure.database.dynamodb.repository;
 
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 
 /**
  * Interface Repository to perform operations with database
@@ -20,7 +20,7 @@ import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchroniza
  * @created 5/05/22 23
  * @since 1.0.0
  */
-public interface UsersSynchronizationRepositoryDynamoDB extends DynamoRepository<UsersSynchronization, String> {
+public interface UsersSynchronizationRepositoryDynamoDB extends DynamoRepository<UsersSynchronizationItem, String> {
 
-    UsersSynchronization findUserByDni(String dni);
+    UsersSynchronizationItem findUserByDni(String dni);
 }

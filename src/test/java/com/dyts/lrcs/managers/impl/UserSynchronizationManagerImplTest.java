@@ -2,6 +2,7 @@ package com.dyts.lrcs.managers.impl;
 
 import com.dyts.lrcs.converters.api.Converter;
 import com.dyts.lrcs.dtos.UserSynchronizationDto;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import com.dyts.lrcs.infrastructure.database.dynamodb.services.api.UserSynchronizationServiceDynamoDB;
 import com.dyts.lrcs.infrastructure.database.postgres.entity.Users;
 import com.dyts.lrcs.infrastructure.database.postgres.entity.UsersSynchronization;
@@ -54,7 +55,7 @@ class UserSynchronizationManagerImplTest {
     private Converter<UsersSynchronization, Users> usersToSynchronizationConverter;
 
     @Mock
-    private Converter<com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization, Users>
+    private Converter<UsersSynchronizationItem, Users>
             usersToDynamoConverter;
 
     private UserSynchronizationManagerImpl manager;
@@ -76,7 +77,7 @@ class UserSynchronizationManagerImplTest {
     void newUsersAreSavedToEveryStore() {
         List<Users> converted = Arrays.asList(newUser, otherUser);
         List<UsersSynchronization> synchronizations = Arrays.asList(synchronization(DNI), synchronization(OTHER_DNI));
-        List<com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization> dynamoItems =
+        List<UsersSynchronizationItem> dynamoItems =
                 Arrays.asList(dynamoUser(DNI, DOCUMENT_TYPE), dynamoUser(OTHER_DNI, DOCUMENT_TYPE));
         when(dtoToUsersConverter.convert(dtos)).thenReturn(converted);
         when(usersToDynamoConverter.convert(converted)).thenReturn(dynamoItems);
@@ -123,7 +124,7 @@ class UserSynchronizationManagerImplTest {
     void storeFailureReturnsEmptyListAndKeepsEarlierWrites() {
         // documents bug #16: Postgres keeps the users even though the sync failed
         List<Users> usersList = Collections.singletonList(newUser);
-        List<com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization> dynamoItems =
+        List<UsersSynchronizationItem> dynamoItems =
                 Collections.singletonList(dynamoUser());
         when(usersToDynamoConverter.convert(usersList)).thenReturn(dynamoItems);
         when(userSynchronizationServiceDynamoDB.saveAll(dynamoItems)).thenThrow(new IllegalStateException(STORE_FAILURE));
