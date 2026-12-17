@@ -1,0 +1,107 @@
+# Builds the project and runs unit tests, integration tests (Testcontainers) and the
+# 85% JaCoCo coverage check. Also callable from other repositories (workflow_call),
+# for example to test this service in a dev environment pipeline.
+name: Build
+
+on:
+  pull_request:
+    branches: [master, develop]
+  push:
+    branches: [master, develop, 'feature/**']
+  workflow_call:
+    inputs:
+      repository:
+        description: Repository to build (owner/name). Callers in other repositories build this one by default.
+        type: string
+        default: calojamatt/lab-result-consumer-sync
+      ref:
+        description: Branch, tag or SHA to build. Empty means the default branch of that repository.
+        type: string
+        default: ''
+      java-version:
+        description: JDK version (the project requires 17).
+        type: string
+        default: '17'
+      maven-args:
+        description: Extra Maven arguments, e.g. -Dit.test=UserSynchronizationSqsFlowIT
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  # upload the coverage report for the "Restrict code coverage" ruleset rule
+  code-quality: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.repository }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # inputs only exist for workflow_call; push and pull_request build this repository
+      BUILD_REPOSITORY: ${{ inputs.repository || github.repository }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.BUILD_REPOSITORY }}
+          ref: ${{ inputs.ref }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version || '17' }}
+          cache: maven
+
+      - name: Build, test and check coverage
+        env:
+          MAVEN_EXTRA_ARGS: ${{ inputs.maven-args }}
+        run: |
+          # MAVEN_EXTRA_ARGS is unquoted on purpose: it may hold several arguments
+          # shellcheck disable=SC2086
+          ./mvnw -B verify $MAVEN_EXTRA_ARGS
+
+      - name: Convert coverage to Cobertura
+        if: always() && hashFiles('target/site/jacoco/jacoco.xml') != ''
+        uses: danielpalme/ReportGenerator-GitHub-Action@v5
+        with:
+          reports: target/site/jacoco/jacoco.xml
+          sourcedirs: src/main/java
+          targetdir: target/site/cobertura
+          reporttypes: Cobertura
+
+      - name: Upload coverage to GitHub
+        # only for this repository's own runs: a caller's coverage would be attached to the caller
+        if: >-
+          always() && hashFiles('target/site/cobertura/Cobertura.xml') != ''
+          && env.BUILD_REPOSITORY == github.repository
+        uses: actions/upload-code-coverage@v1
+        with:
+          file: target/site/cobertura/Cobertura.xml
+          language: Java
+          label: code-coverage/jacoco
+
+      - name: Coverage summary
+        if: always() && hashFiles('target/site/jacoco/jacoco.csv') != ''
+        run: |
+          awk -F, 'NR > 1 { lm += $8; lc += $9; bm += $6; bc += $7 }
+            END {
+              printf "### Coverage\n\n| Counter | Covered |\n|---|---|\n"
+              printf "| Lines | %.1f%% |\n| Branches | %.1f%% |\n", 100 * lc / (lm + lc), 100 * bc / (bm + bc)
+            }' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            target/site/jacoco/
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: ignore
