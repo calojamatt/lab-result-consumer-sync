@@ -46,13 +46,17 @@ public final class UserFixtures {
     }
 
     public static UserSynchronizationDto dto(String dni, String firstName) {
+        return dto(dni, firstName, SOURCE);
+    }
+
+    public static UserSynchronizationDto dto(String dni, String firstName, String source) {
         return UserSynchronizationDto.builder()
                 .withDni(dni)
                 .withDniType(DOCUMENT_TYPE)
                 .withFirstName(firstName)
                 .withLastName(LAST_NAME)
                 .withEmail(EMAIL)
-                .withSource(SOURCE)
+                .withSource(source)
                 .build();
     }
 
