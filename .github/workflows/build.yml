@@ -29,8 +29,8 @@ on:
 
 permissions:
   contents: read
-  # upload the coverage report for the "Restrict code coverage" ruleset rule
-  code-quality: write
+  # lets the coverage report step comment on pull requests
+  pull-requests: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.repository }}
@@ -51,6 +51,14 @@ jobs:
           repository: ${{ env.BUILD_REPOSITORY }}
           ref: ${{ inputs.ref }}
 
+      - name: Read the coverage minimum
+        id: minimum
+        # single source of truth: the coverage.minimum property in pom.xml (0.85 -> 85)
+        run: |
+          minimum=$(sed -n 's:.*<coverage.minimum>\(.*\)</coverage.minimum>.*:\1:p' pom.xml)
+          [ -n "$minimum" ] || { echo "::error::coverage.minimum not found in pom.xml"; exit 1; }
+          echo "percent=$(awk -v m="$minimum" 'BEGIN { print m * 100 }')" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK
         uses: actions/setup-java@v6
         with:
@@ -66,28 +74,43 @@ jobs:
           # shellcheck disable=SC2086
           ./mvnw -B verify $MAVEN_EXTRA_ARGS
 
-      - name: Convert coverage to Cobertura
-        if: always() && hashFiles('target/site/jacoco/jacoco.xml') != ''
-        uses: danielpalme/ReportGenerator-GitHub-Action@v5
-        with:
-          reports: target/site/jacoco/jacoco.xml
-          sourcedirs: src/main/java
-          targetdir: target/site/cobertura
-          reporttypes: Cobertura
-
-      - name: Upload coverage to GitHub
-        # only for this repository's own runs: a caller's coverage would be attached to the caller
+      - name: Report coverage on the pull request
+        id: coverage
+        # only for this repository's own pull requests: a caller's PR isn't about this repository's coverage
         if: >-
-          always() && hashFiles('target/site/cobertura/Cobertura.xml') != ''
-          && env.BUILD_REPOSITORY == github.repository
-        uses: actions/upload-code-coverage@v1
+          always() && github.event_name == 'pull_request' && env.BUILD_REPOSITORY == github.repository
+          && hashFiles('target/site/jacoco/jacoco.xml') != ''
+        uses: madrapps/jacoco-report@v1.8.0
         with:
-          file: target/site/cobertura/Cobertura.xml
-          language: Java
-          label: code-coverage/jacoco
-          # GitHub's coverage API needs Code Quality, which personal repositories can't enable
-          # (the upload returns 404). The 85% JaCoCo check above is what enforces coverage.
-          fail-on-error: false
+          paths: target/site/jacoco/jacoco.xml
+          title: Code coverage
+          update-comment: true
+          # pull requests from forks get a read-only token and can't comment: show it in the job summary instead
+          comment-type: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'both' || 'summary' }}
+          coverage-counter-type: LINE
+          # these only pick the pass/fail icon in the comment; the next step is what fails the build
+          min-coverage-overall: ${{ steps.minimum.outputs.percent }}
+          min-coverage-changed-lines: ${{ steps.minimum.outputs.percent }}
+
+      - name: Enforce coverage on the pull request
+        # the report action never fails the build on low coverage, so compare its results here
+        if: github.event_name == 'pull_request' && env.BUILD_REPOSITORY == github.repository
+        env:
+          MINIMUM: ${{ steps.minimum.outputs.percent }}
+          OVERALL: ${{ steps.coverage.outputs.coverage-overall }}
+          CHANGED: ${{ steps.coverage.outputs.coverage-changed-lines }}
+        run: |
+          for value in "$OVERALL" "$CHANGED"; do
+            [ -n "$value" ] || { echo "::error::The coverage report step produced no result"; exit 1; }
+          done
+          failed=0
+          if awk -v v="$OVERALL" -v m="$MINIMUM" 'BEGIN { exit !(v < m) }'; then
+            echo "::error::Overall line coverage is $OVERALL%, below the required $MINIMUM%"; failed=1
+          fi
+          if awk -v v="$CHANGED" -v m="$MINIMUM" 'BEGIN { exit !(v < m) }'; then
+            echo "::error::Line coverage of the lines changed in this pull request is $CHANGED%, below the required $MINIMUM%"; failed=1
+          fi
+          exit $failed
 
       - name: Coverage summary
         if: always() && hashFiles('target/site/jacoco/jacoco.csv') != ''

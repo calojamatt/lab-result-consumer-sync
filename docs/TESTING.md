@@ -15,9 +15,22 @@ This runs:
 
 - **Unit tests** (`*Test`, Surefire): no external services needed.
 - **Integration tests** (`*IT`, Failsafe): the application runs against PostgreSQL and LocalStack (SQS, DynamoDB) started by [Testcontainers](https://testcontainers.com/). No AWS account or credentials are used.
-- **Coverage check** (JaCoCo): the build fails below 85% line or branch coverage. The report is written to `target/site/jacoco/index.html`.
+- **Coverage checks** (JaCoCo): the build fails when
+  - the project is below 85% of lines or branches (`coverage.minimum` in `pom.xml`), or
+  - any single class is below 70% of its lines (`coverage.class.minimum`), so one untested class can't hide in the average. The application's `main` class is exempt.
+
+  The report is written to `target/site/jacoco/index.html`.
 
 To run only the unit tests, without containers: `./mvnw test`.
+
+## Coverage on pull requests
+
+The `build` workflow (`.github/workflows/build.yml`) also checks every pull request:
+
+- It comments the coverage on the PR (or in the job summary for PRs from forks).
+- It fails the build if the lines changed in the PR are below `coverage.minimum`, even when the whole project is above it. New code needs tests.
+
+The coverage upload to GitHub's Code Quality service isn't used: it isn't available for repositories owned by a personal account.
 
 ## What is excluded from coverage
 
