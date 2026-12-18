@@ -115,6 +115,14 @@ jobs:
               printf "| Lines | %.1f%% |\n| Branches | %.1f%% |\n", 100 * lc / (lm + lc), 100 * bc / (bm + bc)
             }' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Package the coverage report for GitHub Pages
+        if: >-
+          github.event_name == 'push' && github.ref_name == 'develop'
+          && env.BUILD_REPOSITORY == github.repository
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/site/jacoco
+
       - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -125,3 +133,24 @@ jobs:
             target/surefire-reports/
             target/failsafe-reports/
           if-no-files-found: ignore
+
+  # publishes the latest JaCoCo report of develop at
+  # https://calojamatt.github.io/lab-result-consumer-sync/
+  publish-coverage:
+    name: publish coverage report
+    needs: build
+    if: >-
+      github.event_name == 'push' && github.ref_name == 'develop'
+      && (inputs.repository || github.repository) == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

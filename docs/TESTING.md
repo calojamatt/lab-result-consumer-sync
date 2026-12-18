@@ -30,6 +30,12 @@ The `build` workflow (`.github/workflows/build.yml`) also checks every pull requ
 - It comments the coverage on the PR (or in the job summary for PRs from forks).
 - It fails the build if the files changed in the PR have a combined coverage below `coverage.minimum`, even when the whole project is above it. Code you touch needs tests. A PR that changes no covered file (for example, docs only) passes.
 
+## Where to find the full coverage report
+
+- **Latest on `develop`:** https://calojamatt.github.io/lab-result-consumer-sync/ (the JaCoCo HTML report, published by the `publish coverage report` job after every push to `develop`).
+- **Any workflow run:** the `test-reports` artifact (JaCoCo, Surefire and Failsafe reports), downloadable from the run page for a limited time.
+- **Locally:** `target/site/jacoco/index.html` after `./mvnw verify`.
+
 The coverage upload to GitHub's Code Quality service isn't used: it isn't available for repositories owned by a personal account.
 
 ## What is excluded from coverage
