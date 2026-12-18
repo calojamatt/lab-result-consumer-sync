@@ -29,7 +29,10 @@ import java.util.Collections;
  * @version 1.0.1
  * @created 20/06/21 10:02 p. m.
  * @since 1.0.0
+ * @deprecated The Kafka consumer path is switched off; users are synchronized through Amazon SQS.
+ * Scheduled for removal in a future release (issue #11).
  */
+@Deprecated(since = "1.1.0", forRemoval = true)
 @Slf4j
 @RequiredArgsConstructor
 //@Component

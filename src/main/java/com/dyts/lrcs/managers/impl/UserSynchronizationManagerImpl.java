@@ -12,8 +12,10 @@ package com.dyts.lrcs.managers.impl;
 
 import com.dyts.lrcs.converters.api.Converter;
 import com.dyts.lrcs.dtos.UserSynchronizationDto;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import com.dyts.lrcs.infrastructure.database.dynamodb.services.api.UserSynchronizationServiceDynamoDB;
 import com.dyts.lrcs.infrastructure.database.postgres.entity.Users;
+import com.dyts.lrcs.infrastructure.database.postgres.entity.UsersSynchronization;
 import com.dyts.lrcs.infrastructure.database.postgres.services.api.UserService;
 import com.dyts.lrcs.infrastructure.database.postgres.services.api.UserSynchronizationService;
 import com.dyts.lrcs.managers.UserSynchronizationManager;
@@ -50,9 +52,9 @@ public class UserSynchronizationManagerImpl implements UserSynchronizationManage
     private final Converter<Users, UserSynchronizationDto> userSynchronizationConverter;
 
     /** used to transform Users into UsersSynchronization */
-    private final Converter<com.dyts.lrcs.infrastructure.database.postgres.entity.UsersSynchronization, Users> synchronizationUsersConverter;
+    private final Converter<UsersSynchronization, Users> synchronizationUsersConverter;
 
-    private final Converter<com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization, Users> usersConverterDynamoDb;
+    private final Converter<UsersSynchronizationItem, Users> usersConverterDynamoDb;
 
     /**
      * take the UserSynchronization list get from postgres database and transform in a list of

@@ -10,7 +10,7 @@
  */
 package com.dyts.lrcs.infrastructure.database.dynamodb.services.impl;
 
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import com.dyts.lrcs.infrastructure.database.dynamodb.repository.UsersSynchronizationRepositoryDynamoDB;
 import com.dyts.lrcs.infrastructure.database.dynamodb.services.api.UserSynchronizationServiceDynamoDB;
 import lombok.RequiredArgsConstructor;
@@ -33,19 +33,19 @@ public class UserSynchronizationServiceDynamoDBImpl implements UserSynchronizati
     private final UsersSynchronizationRepositoryDynamoDB usersSynchronizationRepositoryDynamoDB;
 
     @Override
-    public UsersSynchronization save(UsersSynchronization usersSynchronization) {
+    public UsersSynchronizationItem save(UsersSynchronizationItem usersSynchronization) {
 
         return usersSynchronizationRepositoryDynamoDB.save(usersSynchronization);
     }
 
     @Override
-    public List<UsersSynchronization> saveAll(List<UsersSynchronization> usersSynchronizationList) {
+    public List<UsersSynchronizationItem> saveAll(List<UsersSynchronizationItem> usersSynchronizationList) {
 
-        return (List<UsersSynchronization>) usersSynchronizationRepositoryDynamoDB.saveAll(usersSynchronizationList);
+        return (List<UsersSynchronizationItem>) usersSynchronizationRepositoryDynamoDB.saveAll(usersSynchronizationList);
     }
 
     @Override
-    public UsersSynchronization findByUserDni(String userDni) {
+    public UsersSynchronizationItem findByUserDni(String userDni) {
 
         return usersSynchronizationRepositoryDynamoDB.findUserByDni(userDni);
     }

@@ -10,7 +10,7 @@
  */
 package com.dyts.lrcs.infrastructure.database.dynamodb.services.api;
 
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 
 import java.util.List;
 
@@ -24,9 +24,9 @@ import java.util.List;
  */
 public interface UserSynchronizationServiceDynamoDB {
 
-    UsersSynchronization save(UsersSynchronization usersSynchronization);
+    UsersSynchronizationItem save(UsersSynchronizationItem usersSynchronization);
 
-    List<UsersSynchronization> saveAll(List<UsersSynchronization> usersSynchronizationList);
+    List<UsersSynchronizationItem> saveAll(List<UsersSynchronizationItem> usersSynchronizationList);
 
-    UsersSynchronization findByUserDni(String userDni);
+    UsersSynchronizationItem findByUserDni(String userDni);
 }

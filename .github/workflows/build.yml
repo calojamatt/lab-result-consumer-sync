@@ -1,0 +1,156 @@
+# Builds the project and runs unit tests, integration tests (Testcontainers) and the
+# 85% JaCoCo coverage check. Also callable from other repositories (workflow_call),
+# for example to test this service in a dev environment pipeline.
+name: Build
+
+on:
+  pull_request:
+    branches: [master, develop]
+  push:
+    branches: [master, develop, 'feature/**']
+  workflow_call:
+    inputs:
+      repository:
+        description: Repository to build (owner/name). Callers in other repositories build this one by default.
+        type: string
+        default: calojamatt/lab-result-consumer-sync
+      ref:
+        description: Branch, tag or SHA to build. Empty means the default branch of that repository.
+        type: string
+        default: ''
+      java-version:
+        description: JDK version (the project requires 17).
+        type: string
+        default: '17'
+      maven-args:
+        description: Extra Maven arguments, e.g. -Dit.test=UserSynchronizationSqsFlowIT
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  # lets the coverage report step comment on pull requests
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.repository }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # inputs only exist for workflow_call; push and pull_request build this repository
+      BUILD_REPOSITORY: ${{ inputs.repository || github.repository }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.BUILD_REPOSITORY }}
+          ref: ${{ inputs.ref }}
+
+      - name: Read the coverage minimum
+        id: minimum
+        # single source of truth: the coverage.minimum property in pom.xml (0.85 -> 85)
+        run: |
+          minimum=$(sed -n 's:.*<coverage.minimum>\(.*\)</coverage.minimum>.*:\1:p' pom.xml)
+          [ -n "$minimum" ] || { echo "::error::coverage.minimum not found in pom.xml"; exit 1; }
+          echo "percent=$(awk -v m="$minimum" 'BEGIN { print m * 100 }')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version || '17' }}
+          cache: maven
+
+      - name: Build, test and check coverage
+        env:
+          MAVEN_EXTRA_ARGS: ${{ inputs.maven-args }}
+        run: |
+          # MAVEN_EXTRA_ARGS is unquoted on purpose: it may hold several arguments
+          # shellcheck disable=SC2086
+          ./mvnw -B verify $MAVEN_EXTRA_ARGS
+
+      - name: Report coverage on the pull request
+        id: coverage
+        # only for this repository's own pull requests: a caller's PR isn't about this repository's coverage
+        if: >-
+          always() && github.event_name == 'pull_request' && env.BUILD_REPOSITORY == github.repository
+          && hashFiles('target/site/jacoco/jacoco.xml') != ''
+        uses: madrapps/jacoco-report@v1.8.0
+        with:
+          paths: target/site/jacoco/jacoco.xml
+          token: ${{ secrets.GITHUB_TOKEN }}
+          title: Code coverage
+          update-comment: true
+          # pull requests from forks get a read-only token and can't comment: show it in the job summary instead
+          comment-type: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'both' || 'summary' }}
+          # these only pick the pass/fail icon in the comment; the next step is what fails the build
+          min-coverage-overall: ${{ steps.minimum.outputs.percent }}
+          min-coverage-changed-files: ${{ steps.minimum.outputs.percent }}
+
+      - name: Enforce coverage of the files changed in the pull request
+        # the report action never fails the build on low coverage, so compare its result here.
+        # Project-wide coverage is already enforced by `mvn verify` (JaCoCo check).
+        if: github.event_name == 'pull_request' && env.BUILD_REPOSITORY == github.repository
+        env:
+          MINIMUM: ${{ steps.minimum.outputs.percent }}
+          CHANGED: ${{ steps.coverage.outputs.coverage-changed-files }}
+        run: |
+          [ -n "$CHANGED" ] || { echo "::error::The coverage report step produced no result"; exit 1; }
+          if awk -v v="$CHANGED" -v m="$MINIMUM" 'BEGIN { exit !(v < m) }'; then
+            echo "::error::Coverage of the files changed in this pull request is $CHANGED%, below the required $MINIMUM%"
+            exit 1
+          fi
+
+      - name: Coverage summary
+        if: always() && hashFiles('target/site/jacoco/jacoco.csv') != ''
+        run: |
+          awk -F, 'NR > 1 { lm += $8; lc += $9; bm += $6; bc += $7 }
+            END {
+              printf "### Coverage\n\n| Counter | Covered |\n|---|---|\n"
+              printf "| Lines | %.1f%% |\n| Branches | %.1f%% |\n", 100 * lc / (lm + lc), 100 * bc / (bm + bc)
+            }' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Package the coverage report for GitHub Pages
+        if: >-
+          github.event_name == 'push' && github.ref_name == 'develop'
+          && env.BUILD_REPOSITORY == github.repository
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/site/jacoco
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            target/site/jacoco/
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: ignore
+
+  # publishes the latest JaCoCo report of develop at
+  # https://calojamatt.github.io/lab-result-consumer-sync/
+  publish-coverage:
+    name: publish coverage report
+    needs: build
+    if: >-
+      github.event_name == 'push' && github.ref_name == 'develop'
+      && (inputs.repository || github.repository) == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

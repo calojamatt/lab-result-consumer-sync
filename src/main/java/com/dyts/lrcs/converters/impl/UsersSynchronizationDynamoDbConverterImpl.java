@@ -11,7 +11,7 @@
 package com.dyts.lrcs.converters.impl;
 
 import com.dyts.lrcs.converters.api.Converter;
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import com.dyts.lrcs.infrastructure.database.postgres.entity.Users;
 
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 @Component
-public class UsersSynchronizationDynamoDbConverterImpl implements Converter<UsersSynchronization, Users> {
+public class UsersSynchronizationDynamoDbConverterImpl implements Converter<UsersSynchronizationItem, Users> {
 
     /** the password encoder for the user */
     private final PasswordEncoder passwordEncoder;
@@ -46,9 +46,9 @@ public class UsersSynchronizationDynamoDbConverterImpl implements Converter<User
      * @return t the new object
      */
     @Override
-    public UsersSynchronization convert(Users userSynchronization) {
+    public UsersSynchronizationItem convert(Users userSynchronization) {
 
-        return UsersSynchronization.builder()
+        return UsersSynchronizationItem.builder()
                 .withUsername(userSynchronization.getDni())
                 .withPassword(passwordEncoder.encode(userSynchronization.getDni()))
                 .withDni(userSynchronization.getDni())
@@ -69,7 +69,7 @@ public class UsersSynchronizationDynamoDbConverterImpl implements Converter<User
      * @return List<UserSynchronization> a list of new objects
      */
     @Override
-    public List<UsersSynchronization> convert(List<Users> userSynchronizations) {
+    public List<UsersSynchronizationItem> convert(List<Users> userSynchronizations) {
 
         log.debug("User Synchronization process, converting userSynchronizationList to UserSynchronizationRedisList, " +
                 "transforming [{}] records.", userSynchronizations.size());

@@ -11,7 +11,7 @@
 package com.dyts.lrcs.infrastructure.database.dynamodb.repository;
 
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBMapper;
-import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronization;
+import com.dyts.lrcs.infrastructure.database.dynamodb.datamodel.UsersSynchronizationItem;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -33,26 +33,26 @@ public class UsersSynchronizationRepositoryDynamoDBImpl implements UsersSynchron
     private final DynamoDBMapper dynamoDBMapper;
 
 
-    public UsersSynchronization findUserByDni(String dni) {
+    public UsersSynchronizationItem findUserByDni(String dni) {
 
-        return this.dynamoDBMapper.load(UsersSynchronization.class, dni);
+        return this.dynamoDBMapper.load(UsersSynchronizationItem.class, dni);
     }
 
     @Override
-    public <S extends UsersSynchronization> S save(S var1) {
+    public <S extends UsersSynchronizationItem> S save(S var1) {
         var1.setUser(var1.getDocumentType().concat(var1.getDni()));
         dynamoDBMapper.save(var1);
         return var1;
     }
 
     @Override
-    public <S extends UsersSynchronization> Iterable<S> saveAll(Iterable<S> var1) {
+    public <S extends UsersSynchronizationItem> Iterable<S> saveAll(Iterable<S> var1) {
         var1.forEach(this::save);
         return var1;
     }
 
     @Override
-    public Optional<UsersSynchronization> findById(String var1) {
+    public Optional<UsersSynchronizationItem> findById(String var1) {
         return Optional.empty();
     }
 
@@ -62,12 +62,12 @@ public class UsersSynchronizationRepositoryDynamoDBImpl implements UsersSynchron
     }
 
     @Override
-    public Iterable<UsersSynchronization> findAll() {
+    public Iterable<UsersSynchronizationItem> findAll() {
         return null;
     }
 
     @Override
-    public Iterable<UsersSynchronization> findAllById(Iterable<String> var1) {
+    public Iterable<UsersSynchronizationItem> findAllById(Iterable<String> var1) {
         return null;
     }
 
@@ -82,12 +82,12 @@ public class UsersSynchronizationRepositoryDynamoDBImpl implements UsersSynchron
     }
 
     @Override
-    public void delete(UsersSynchronization var1) {
+    public void delete(UsersSynchronizationItem var1) {
 
     }
 
     @Override
-    public void deleteAll(Iterable<? extends UsersSynchronization> var1) {
+    public void deleteAll(Iterable<? extends UsersSynchronizationItem> var1) {
 
     }
 
