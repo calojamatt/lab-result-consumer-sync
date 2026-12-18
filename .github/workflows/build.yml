@@ -83,34 +83,28 @@ jobs:
         uses: madrapps/jacoco-report@v1.8.0
         with:
           paths: target/site/jacoco/jacoco.xml
+          token: ${{ secrets.GITHUB_TOKEN }}
           title: Code coverage
           update-comment: true
           # pull requests from forks get a read-only token and can't comment: show it in the job summary instead
           comment-type: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'both' || 'summary' }}
-          coverage-counter-type: LINE
           # these only pick the pass/fail icon in the comment; the next step is what fails the build
           min-coverage-overall: ${{ steps.minimum.outputs.percent }}
-          min-coverage-changed-lines: ${{ steps.minimum.outputs.percent }}
+          min-coverage-changed-files: ${{ steps.minimum.outputs.percent }}
 
-      - name: Enforce coverage on the pull request
-        # the report action never fails the build on low coverage, so compare its results here
+      - name: Enforce coverage of the files changed in the pull request
+        # the report action never fails the build on low coverage, so compare its result here.
+        # Project-wide coverage is already enforced by `mvn verify` (JaCoCo check).
         if: github.event_name == 'pull_request' && env.BUILD_REPOSITORY == github.repository
         env:
           MINIMUM: ${{ steps.minimum.outputs.percent }}
-          OVERALL: ${{ steps.coverage.outputs.coverage-overall }}
-          CHANGED: ${{ steps.coverage.outputs.coverage-changed-lines }}
+          CHANGED: ${{ steps.coverage.outputs.coverage-changed-files }}
         run: |
-          for value in "$OVERALL" "$CHANGED"; do
-            [ -n "$value" ] || { echo "::error::The coverage report step produced no result"; exit 1; }
-          done
-          failed=0
-          if awk -v v="$OVERALL" -v m="$MINIMUM" 'BEGIN { exit !(v < m) }'; then
-            echo "::error::Overall line coverage is $OVERALL%, below the required $MINIMUM%"; failed=1
-          fi
+          [ -n "$CHANGED" ] || { echo "::error::The coverage report step produced no result"; exit 1; }
           if awk -v v="$CHANGED" -v m="$MINIMUM" 'BEGIN { exit !(v < m) }'; then
-            echo "::error::Line coverage of the lines changed in this pull request is $CHANGED%, below the required $MINIMUM%"; failed=1
+            echo "::error::Coverage of the files changed in this pull request is $CHANGED%, below the required $MINIMUM%"
+            exit 1
           fi
-          exit $failed
 
       - name: Coverage summary
         if: always() && hashFiles('target/site/jacoco/jacoco.csv') != ''

@@ -28,7 +28,7 @@ To run only the unit tests, without containers: `./mvnw test`.
 The `build` workflow (`.github/workflows/build.yml`) also checks every pull request:
 
 - It comments the coverage on the PR (or in the job summary for PRs from forks).
-- It fails the build if the lines changed in the PR are below `coverage.minimum`, even when the whole project is above it. New code needs tests.
+- It fails the build if the files changed in the PR have a combined coverage below `coverage.minimum`, even when the whole project is above it. Code you touch needs tests. A PR that changes no covered file (for example, docs only) passes.
 
 The coverage upload to GitHub's Code Quality service isn't used: it isn't available for repositories owned by a personal account.
 
