@@ -19,6 +19,8 @@
         <testcontainers.version>1.21.4</testcontainers.version>
         <!-- minimum line and branch coverage enforced by `mvn verify` -->
         <coverage.minimum>0.85</coverage.minimum>
+        <!-- minimum line coverage of every single class, so one untested class can't hide in the average -->
+        <coverage.class.minimum>0.70</coverage.class.minimum>
     </properties>
 
     <dependencyManagement>
@@ -233,6 +235,20 @@
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
                                             <minimum>${coverage.minimum}</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
+                                    <element>CLASS</element>
+                                    <excludes>
+                                        <!-- only starts Spring Boot; the context tests don't call main() -->
+                                        <exclude>com.dyts.lrcs.LabResultConsumerSync</exclude>
+                                    </excludes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>${coverage.class.minimum}</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
